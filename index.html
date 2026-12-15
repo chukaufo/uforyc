@@ -64,6 +64,19 @@
   }
   .nav nav a:hover { color: var(--ink); }
   .nav nav a:hover::after { transform: scaleX(1); }
+  .nav-right { display: flex; align-items: center; gap: 24px; }
+  .beat-toggle {
+    display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0;
+    border-radius: 50%; border: 1px solid rgba(241, 239, 253, 0.16); background: transparent; color: var(--muted);
+    cursor: pointer; transition: color 0.2s, border-color 0.2s;
+  }
+  .beat-toggle:hover { color: var(--ink); border-color: rgba(241, 239, 253, 0.35); }
+  .beat-toggle.is-playing { color: var(--green-bright); border-color: rgba(20, 196, 124, 0.45); }
+  .beat-toggle svg { display: block; }
+  .beat-toggle .i-pause, .beat-toggle.is-playing .i-play { display: none; }
+  .beat-toggle.is-playing .i-pause { display: block; }
+  .beat-toggle:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; }
+  @media (max-width: 520px) { .nav-right { gap: 16px; } .beat-toggle { width: 30px; height: 30px; } }
 
   /* hero */
   .hero {
@@ -72,11 +85,10 @@
     padding: 112px 24px 170px; text-align: center;
   }
   .content { max-width: 720px; display: flex; flex-direction: column; align-items: center; }
-  .ufo {
-    width: min(500px, 86vw); height: auto; margin-bottom: 36px;
-    animation: hover 7s ease-in-out infinite;
-    filter: drop-shadow(0 34px 44px rgba(16, 168, 106, 0.14));
-  }
+  .planet-scene { display: block; width: min(600px, 96vw); height: auto; aspect-ratio: 600 / 300; margin-bottom: 28px; }
+  .planet-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .planet-scene { cursor: grab; touch-action: pan-y; }
+  .planet-scene.dragging { cursor: grabbing; }
   @keyframes hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
   .eyebrow {
     margin: 0 0 18px; display: inline-flex; align-items: center; gap: 10px;
@@ -113,12 +125,13 @@
 
   .foot {
     position: absolute; z-index: 2; left: 0; right: 0; bottom: 0;
-    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 24px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
     padding: 22px var(--pad) calc(22px + env(safe-area-inset-bottom));
     font-size: 13px; color: #8D8AA6;
   }
   .foot a { color: var(--muted); text-decoration: none; }
   .foot a:hover { color: var(--ink); }
+  .foot-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 24px; }
 
   @media (max-width: 520px) {
     .nav nav { gap: 20px; }
@@ -127,7 +140,7 @@
   }
   @media (min-width: 521px) and (max-height: 780px) {
     .hero { padding: 96px 24px 140px; }
-    .ufo { width: min(340px, 70vw); margin-bottom: 24px; }
+    .planet-scene { width: min(440px, 80vw); margin-bottom: 18px; }
     .planet { top: calc(100% - 100px); }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -140,16 +153,21 @@
 
 <header class="nav">
   <a class="brand" href="/" aria-label="Uforyc home"><img src="assets/uforyc-wordmark.svg" alt="Uforyc" width="159" height="22"></a>
+  <div class="nav-right">
+    <button class="beat-toggle" id="beat-toggle" type="button" aria-label="Play the beat"><svg class="i-play" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3.6 1.8v8.4L10.4 6z" fill="currentColor"/></svg><svg class="i-pause" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect x="2.4" y="2" width="2.6" height="8" rx="0.6" fill="currentColor"/><rect x="7" y="2" width="2.6" height="8" rx="0.6" fill="currentColor"/></svg></button>
   <nav aria-label="Main">
     <a href="https://uforiya.com" target="_blank" rel="noopener">Uforiya</a>
     <a href="mailto:hello@uforiya.com">Contact</a>
   </nav>
+  </div>
 </header>
 
 <div class="scene">
   <main class="hero">
     <div class="content">
-      <img class="ufo" src="assets/uforyc-ufo.svg" alt="The Uforyc mark: a flying saucer that is also a record player" width="2230" height="1111">
+      <div class="planet-wrap">
+        <canvas class="planet-scene" id="planet" width="600" height="300" role="img" aria-label="A rocky planet circled by an asteroid belt"></canvas>
+      </div>
       <p class="eyebrow"><span class="dot"></span>Coming soon · Lagos · Toronto</p>
       <h1>A studio out of this world.</h1>
       <p class="lede">Uforyc is a recording studio by Uforiya, coming to Lagos and Toronto.</p>
@@ -161,8 +179,10 @@
   </main>
   <div class="planet" aria-hidden="true"></div>
   <footer class="foot">
-    <span>© 2026 Uforyc. A Uforiya studio.</span>
-    <a href="mailto:hello@uforiya.com">hello@uforiya.com</a>
+    <div class="foot-row">
+      <span>© 2026 Uforyc. A Uforiya studio.</span>
+      <a href="mailto:hello@uforiya.com">hello@uforiya.com</a>
+    </div>
   </footer>
 </div>
 
@@ -187,6 +207,274 @@
       if (rnd() < 0.18) { c.setAttribute('class', 'tw'); c.style.animationDelay = (rnd() * 6).toFixed(2) + 's'; }
       svg.appendChild(c);
     }
+  })();
+</script>
+<script>
+  // rocky planet with an asteroid belt orbiting it (interactive, loops 16 bars of assets/beat.m4a from 0:24, works opened from a folder too, pause button in the top bar)
+  (function () {
+    var cv = document.getElementById('planet');
+    if (!cv || !cv.getContext) return;
+    var ctx = cv.getContext('2d');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var seed = 42;
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    var TILT = -0.14, W = 0, H = 0, R = 0, CX = 0, CY = 0, RX = 0, RY = 0, planet = null, last = 0;
+    // interaction: tilt follows the pointer, drag spins the belt, rocks move out of the pointer's way
+    var tilt = TILT, tiltTo = TILT, squash = 1, squashTo = 1, boost = 0, px = -1e4, py = -1e4, dragging = false, lastX = 0;
+    // rhythm: 160 BPM, a 16 bar loop from 0:24 to 0:48. Every bar the asteroids hit on 1, 2, 3 and twice on 4
+    // (counted in eighths: 1 . 2 . 3 . 4 4). Beat 1 flashes green
+    var START = 24, BEAT = 60 / 160, LOOP = 16 * 4 * BEAT, PATTERN = [1, 0, 0.75, 0, 0.75, 0, 0.85, 0.85];
+    var sinceBeat = 9, flash = 0, green = false, level = 0, strength = 0, lastEighth = -1, idle = 0, playing = false;
+
+    var craters = [];
+    while (craters.length < 16) {
+      var cu = rnd() * 2 - 1, cvv = rnd() * 2 - 1, cr = 0.05 + Math.pow(rnd(), 2) * 0.17;
+      if (cu * cu + cvv * cvv < 0.9) craters.push({ u: cu, v: cvv, r: cr });
+    }
+    // the three biggest craters near the middle double as speakers
+    var speakers = craters.filter(function (k) { return k.u * k.u + k.v * k.v < 0.5; })
+      .sort(function (a, b) { return b.r - a.r; }).slice(0, 3);
+    var colors = ['#8E8AA3', '#8E8AA3', '#75718A', '#75718A', '#5E5A72', '#A7A3BB', '#7B5FF5', '#10A86A'];
+    var rocks = [];
+    for (var i = 0; i < 140; i++) {
+      var n = 6 + Math.floor(rnd() * 4), pts = [];
+      for (var j = 0; j < n; j++) {
+        var ang = (j / n) * Math.PI * 2 + (rnd() - 0.5) * 0.5, rad = 0.65 + rnd() * 0.35;
+        pts.push([Math.cos(ang) * rad, Math.sin(ang) * rad]);
+      }
+      var dust = i >= 85;
+      rocks.push({
+        a: rnd() * Math.PI * 2, k: 1 + (rnd() - 0.5) * 0.18, dy: (rnd() - 0.5) * 0.06,
+        s: dust ? 0.008 + rnd() * 0.009 : 0.024 + Math.pow(rnd(), 1.6) * 0.058,
+        spin: (rnd() - 0.5) * 1.2, rot: rnd() * 6.28, w: 0.10 + rnd() * 0.05, ox: 0, oy: 0,
+        push: 0, jit: rnd(), bin: Math.floor(rnd() * 12),
+        col: dust ? '#C9BBFC' : colors[Math.floor(rnd() * colors.length)], pts: pts
+      });
+    }
+
+    function crater(g, x, y, k, scale) {
+      var d = Math.min(Math.sqrt(k.u * k.u + k.v * k.v), 0.97);
+      return { x: x, y: y, rx: Math.max(k.r * R * Math.sqrt(1 - d * d), 1) * scale, ry: k.r * R * scale, a: Math.atan2(k.v, k.u) };
+    }
+    function drawPlanet(dpr) {
+      var size = Math.ceil(R * 2 + 4), c = document.createElement('canvas');
+      c.width = size * dpr; c.height = size * dpr;
+      var g = c.getContext('2d'); g.scale(dpr, dpr);
+      var o = size / 2;
+      g.save();
+      g.beginPath(); g.arc(o, o, R, 0, Math.PI * 2); g.clip();
+      var base = g.createRadialGradient(o - R * 0.4, o - R * 0.45, R * 0.1, o, o, R * 1.05);
+      base.addColorStop(0, '#5D5874'); base.addColorStop(0.55, '#38344A'); base.addColorStop(1, '#1A1824');
+      g.fillStyle = base; g.fillRect(0, 0, size, size);
+      craters.forEach(function (k) {
+        var e = crater(g, o + k.u * R, o + k.v * R, k, 1), r = e.ry, lit = Math.PI / 4 - e.a, dark = lit + Math.PI;
+        g.beginPath(); g.ellipse(e.x, e.y, e.rx, e.ry, e.a, 0, Math.PI * 2);
+        g.fillStyle = 'rgba(12, 10, 20, 0.40)'; g.fill();
+        g.beginPath(); g.ellipse(e.x, e.y, e.rx, e.ry, e.a, lit - 1.1, lit + 1.1);
+        g.strokeStyle = 'rgba(241, 239, 253, 0.22)'; g.lineWidth = Math.max(1, r * 0.14); g.stroke();
+        g.beginPath(); g.ellipse(e.x, e.y, e.rx * 0.9, e.ry * 0.9, e.a, dark - 1.0, dark + 1.0);
+        g.strokeStyle = 'rgba(8, 8, 15, 0.45)'; g.lineWidth = Math.max(1, r * 0.18); g.stroke();
+      });
+      var shade = g.createRadialGradient(o - R * 0.5, o - R * 0.55, R * 0.55, o - R * 0.2, o - R * 0.2, R * 1.6);
+      shade.addColorStop(0, 'rgba(8, 8, 15, 0)'); shade.addColorStop(1, 'rgba(8, 8, 15, 0.78)');
+      g.fillStyle = shade; g.fillRect(0, 0, size, size);
+      g.restore();
+      g.beginPath(); g.arc(o, o, R - 0.75, Math.PI * 0.95, Math.PI * 1.75);
+      g.strokeStyle = 'rgba(201, 187, 252, 0.45)'; g.lineWidth = 1.5; g.stroke();
+      return { c: c, size: size };
+    }
+
+    function resize() {
+      var box = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = box.width; H = box.height;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      R = Math.min(W * 0.205, H * 0.41); CX = W / 2; CY = H / 2; RX = R * 1.95; RY = R * 0.44;
+      planet = drawPlanet(dpr);
+    }
+    function pos(r) {
+      var k = r.k * (1 + r.push);
+      var u = Math.cos(r.a) * RX * k, v = (Math.sin(r.a) * RY * k + r.dy * R) * squash;
+      return [CX + u * Math.cos(tilt) - v * Math.sin(tilt), CY + u * Math.sin(tilt) + v * Math.cos(tilt)];
+    }
+    function rock(r, front) {
+      var p = pos(r), sc = (1 + 0.2 * Math.sin(r.a)) * r.s * R;
+      var bright = (r.col === '#7B5FF5' || r.col === '#10A86A') && flash > 0.05;
+      ctx.save(); ctx.translate(p[0] + r.ox, p[1] + r.oy); ctx.rotate(r.rot); ctx.scale(sc, sc);
+      ctx.globalAlpha = front ? 1 : 0.5;
+      if (bright) { ctx.shadowColor = r.col; ctx.shadowBlur = 10 * flash; }
+      ctx.beginPath();
+      r.pts.forEach(function (q, j) { if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+      ctx.closePath(); ctx.fillStyle = r.col; ctx.fill();
+      ctx.restore();
+    }
+    function band(start, end) {
+      ctx.save(); ctx.translate(CX, CY); ctx.rotate(tilt);
+      ctx.beginPath(); ctx.ellipse(0, 0, RX, RY * squash, 0, start, end);
+      var a = 0.07 + flash * (playing ? 0.14 : 0.05);
+      ctx.strokeStyle = green ? 'rgba(16, 168, 106, ' + a + ')' : 'rgba(123, 95, 245, ' + a + ')';
+      ctx.lineWidth = R * 0.18; ctx.stroke();
+      ctx.restore();
+    }
+    // speaker craters: a ring pushes out of each one on the beat, then fades
+    function ripples() {
+      var t = sinceBeat / 0.34;
+      if (t >= 1) return;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.clip();
+      speakers.forEach(function (k) {
+        var e = crater(ctx, CX + k.u * R, CY + k.v * R, k, 1 + t * 0.9);
+        ctx.beginPath(); ctx.ellipse(e.x, e.y, e.rx, e.ry, e.a, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(201, 187, 252, ' + ((playing ? 0.5 * Math.max(strength, 0.5) : 0.28) * (1 - t)) + ')';
+        ctx.lineWidth = Math.max(1, k.r * R * 0.12); ctx.stroke();
+      });
+      ctx.restore();
+    }
+    function beat(s, one) { sinceBeat = 0; flash = s; strength = s; green = one; }
+    function frame(t) {
+      var dt = last && t ? Math.min((t - last) / 1000, 0.05) : 0; last = t;
+      ctx.clearRect(0, 0, W, H);
+      var ease = 1 - Math.exp(-dt * 4);
+      tilt += (tiltTo - tilt) * ease; squash += (squashTo - squash) * ease;
+      boost *= Math.exp(-dt * 1.2);
+      sinceBeat += dt; flash *= Math.exp(-dt * 8);
+      // where we are in the loop: the audio's own clock while it plays, a quiet count of our own before that
+      var lp = loopPos();
+      playing = lp >= 0;
+      if (!playing) { idle += dt; lp = idle; }
+      var e8 = Math.floor(lp / (BEAT / 2));
+      if (e8 !== lastEighth) {
+        lastEighth = e8;
+        var hit = PATTERN[e8 % 8];
+        if (hit) beat(playing ? hit : hit * 0.5, e8 % 8 === 0);
+      }
+      level = Math.exp(-sinceBeat * 9) * strength;
+      rocks.forEach(function (r) {
+        var target = level * (0.07 + 0.09 * r.jit);
+        r.push += (target - r.push) * Math.min(1, dt * (target > r.push ? 40 : 8));
+        r.a += (r.w * (1 + (playing ? level * 0.8 : 0)) + boost) * dt; r.rot += (r.spin + boost * 2) * dt;
+        var p = pos(r), dx = p[0] + r.ox - px, dy = p[1] + r.oy - py, d = Math.sqrt(dx * dx + dy * dy), reach = R * 0.5;
+        var tx = 0, ty = 0;
+        if (d < reach && d > 0.01) { var f = (1 - d / reach) * R * 0.22; tx = dx / d * f; ty = dy / d * f; }
+        r.ox += (tx - r.ox) * Math.min(1, dt * 6); r.oy += (ty - r.oy) * Math.min(1, dt * 6);
+      });
+      band(Math.PI, Math.PI * 2);
+      rocks.forEach(function (r) { if (Math.sin(r.a) < 0) rock(r, false); });
+      ctx.drawImage(planet.c, CX - planet.size / 2, CY - planet.size / 2, planet.size, planet.size);
+      ripples();
+      band(0, Math.PI);
+      rocks.forEach(function (r) { if (Math.sin(r.a) >= 0) rock(r, true); });
+      if (!reduce) requestAnimationFrame(frame);
+    }
+
+    // the beat: 16 bars from 0:24 on repeat. Two ways to play it:
+    //   'buffer': the page reads the file and loops the 16 bars with no gap at the seam (the live site)
+    //   'element': a plain audio player that jumps back at 0:48, used when the page can't read the file itself
+    //   (opened straight from a folder) or the browser can't decode it
+    // Browsers only allow sound after the visitor clicks, taps or presses a key, so it tries on load and again on
+    // the first of those.
+    var AC = window.AudioContext || window.webkitAudioContext, actx = null, gain = null, loopBuf = null, t0 = 0, el = null, mode = '';
+    var started = false, paused = false, events = ['pointerdown', 'keydown', 'touchend', 'click'];
+    var btn = document.getElementById('beat-toggle');
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (err) {}   // iPhone: play with the silent switch on
+    function useElement() {
+      if (el || started) return;
+      mode = 'element';
+      el = new Audio(); el.preload = 'auto';
+      el.addEventListener('timeupdate', wrap);
+      el.src = 'assets/beat.m4a';
+    }
+    function wrap() { if (el && el.currentTime >= START + LOOP) el.currentTime = START; }
+    if (location.protocol === 'file:' || !AC || !window.fetch) useElement();
+    else {
+      actx = new AC();
+      gain = actx.createGain(); gain.gain.value = 0; gain.connect(actx.destination);
+      fetch('assets/beat.m4a').then(function (r) { if (!r.ok) throw new Error('no beat'); return r.arrayBuffer(); }).then(function (buf) {
+        var d = actx.decodeAudioData(buf, function (full) {
+          var sr = full.sampleRate, s0 = Math.round(START * sr), len = Math.round(LOOP * sr);
+          loopBuf = actx.createBuffer(full.numberOfChannels, len, sr);
+          for (var c = 0; c < full.numberOfChannels; c++) loopBuf.getChannelData(c).set(full.getChannelData(c).subarray(s0, s0 + len));
+          mode = 'buffer';
+          if (actx.state === 'running') begin(); else unlock();
+        }, useElement);
+        if (d && d.catch) d.catch(function () {});
+      }).catch(useElement);
+    }
+    function unlock(e) {
+      if (started || (e && e.target && btn && btn.contains(e.target))) return;   // the button handles its own clicks
+      if (mode === 'element') {
+        if (el.currentTime < START) el.currentTime = START;
+        el.volume = 0;
+        var p = el.play();
+        if (p && p.then) p.then(function () { if (!started) { started = true; off(); fadeEl(); ui(); } }, function () {});
+        else { started = true; off(); el.volume = 1; ui(); }
+        return;
+      }
+      if (!actx) return;
+      var pr = actx.resume();
+      if (pr && pr.then) pr.then(begin, function () {}); else begin();
+    }
+    function begin() {
+      if (started || !loopBuf || actx.state !== 'running') return;
+      started = true; off();
+      var src = actx.createBufferSource();
+      src.buffer = loopBuf; src.loop = true; src.connect(gain);
+      t0 = actx.currentTime + 0.05; src.start(t0);
+      fade(1, 1.2); ui();
+    }
+    function fade(to, secs) {
+      var now = actx.currentTime;
+      gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.linearRampToValueAtTime(to, now + secs);
+    }
+    function fadeEl() {
+      var t = setInterval(function () { el.volume = Math.min(1, el.volume + 0.05); if (el.volume >= 1) clearInterval(t); }, 60);
+    }
+    function off() { events.forEach(function (ev) { document.removeEventListener(ev, unlock, true); }); }
+    events.forEach(function (ev) { document.addEventListener(ev, unlock, true); });
+    // how far into the 16 bars the sound you hear is, or -1 when nothing is playing
+    function loopPos() {
+      if (!started || paused) return -1;
+      if (mode === 'element') {
+        if (el.paused) return -1;
+        wrap();
+        var x = el.currentTime - START;
+        return x < 0 ? -1 : x % LOOP;
+      }
+      if (actx.state !== 'running') return -1;
+      var heard = actx.currentTime - (actx.outputLatency || 0) - (actx.baseLatency || 0) - t0;
+      return heard < 0 ? -1 : heard % LOOP;
+    }
+    // pause button in the top bar: shows pause while the beat plays, play when it doesn't
+    function ui() {
+      if (!btn) return;
+      var on = started && !paused;
+      btn.classList.toggle('is-playing', on);
+      btn.setAttribute('aria-label', on ? 'Pause the beat' : 'Play the beat');
+    }
+    if (btn) btn.addEventListener('click', function () {
+      if (!started) { unlock(); return; }
+      paused = !paused;
+      if (mode === 'element') { if (paused) el.pause(); else el.play(); }
+      else if (paused) { fade(0, 0.06); setTimeout(function () { if (paused) actx.suspend(); }, 80); }
+      else { actx.resume(); fade(1, 0.08); }
+      ui();
+    });
+
+    function local(e) { var b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+    if (!reduce) {
+      cv.addEventListener('pointermove', function (e) {
+        var q = local(e); px = q[0]; py = q[1];
+        tiltTo = TILT + (px / W - 0.5) * 0.3; squashTo = 1 + (0.5 - py / H) * 0.5;
+        if (dragging) { boost = Math.max(-3, Math.min(3, boost - (e.clientX - lastX) * 0.02)); lastX = e.clientX; }
+      });
+      cv.addEventListener('pointerdown', function (e) { dragging = true; lastX = e.clientX; cv.classList.add('dragging'); if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointerup', function () { dragging = false; cv.classList.remove('dragging'); });
+      cv.addEventListener('pointercancel', function () { dragging = false; cv.classList.remove('dragging'); });
+      cv.addEventListener('pointerleave', function () { if (!dragging) { px = py = -1e4; tiltTo = TILT; squashTo = 1; } });
+    }
+    resize();
+    window.addEventListener('resize', function () { resize(); if (reduce) frame(0); });
+    if (reduce) frame(0); else requestAnimationFrame(frame);
   })();
 </script>
 </body>
