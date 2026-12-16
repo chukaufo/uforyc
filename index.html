@@ -90,12 +90,6 @@
   .planet-scene { cursor: grab; touch-action: pan-y; }
   .planet-scene.dragging { cursor: grabbing; }
   @keyframes hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-  .eyebrow {
-    margin: 0 0 18px; display: inline-flex; align-items: center; gap: 10px;
-    font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 500;
-    letter-spacing: 0.16em; text-transform: uppercase; color: var(--green-bright);
-  }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(16, 168, 106, 0.18); }
   h1 {
     margin: 0; font-family: Syne, sans-serif; font-weight: 700;
     font-size: clamp(32px, 4.6vw, 54px); line-height: 1.05; letter-spacing: -0.02em;
@@ -168,7 +162,6 @@
       <div class="planet-wrap">
         <canvas class="planet-scene" id="planet" width="600" height="300" role="img" aria-label="A rocky planet circled by an asteroid belt"></canvas>
       </div>
-      <p class="eyebrow"><span class="dot"></span>Coming soon · Lagos · Toronto</p>
       <h1>A studio out of this world.</h1>
       <p class="lede">Uforyc is a recording studio by Uforiya, coming to Lagos and Toronto.</p>
       <div class="actions">
