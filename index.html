@@ -210,7 +210,7 @@
   })();
 </script>
 <script>
-  // rocky planet with an asteroid belt orbiting it (interactive, loops 16 bars of assets/beat.m4a from 0:24, works opened from a folder too, pause button in the top bar)
+  // rocky planet with an asteroid belt orbiting it (interactive, moves on the hits of assets/beat.m4a from 0:24, works opened from a folder too, pause button in the top bar)
   (function () {
     var cv = document.getElementById('planet');
     if (!cv || !cv.getContext) return;
@@ -221,10 +221,12 @@
     var TILT = -0.14, W = 0, H = 0, R = 0, CX = 0, CY = 0, RX = 0, RY = 0, planet = null, last = 0;
     // interaction: tilt follows the pointer, drag spins the belt, rocks move out of the pointer's way
     var tilt = TILT, tiltTo = TILT, squash = 1, squashTo = 1, boost = 0, px = -1e4, py = -1e4, dragging = false, lastX = 0;
-    // rhythm: 160 BPM, a 16 bar loop from 0:24 to 0:48. Every bar the asteroids hit on 1, 2, 3 and twice on 4
-    // (counted in eighths: 1 . 2 . 3 . 4 4). Beat 1 flashes green
-    var START = 24, BEAT = 60 / 160, LOOP = 16 * 4 * BEAT, PATTERN = [1, 0, 0.75, 0, 0.75, 0, 0.85, 0.85];
-    var sinceBeat = 9, flash = 0, green = false, level = 0, strength = 0, lastEighth = -1, idle = 0, playing = false;
+    // rhythm: the beat's own hits from 0:24 to 0:48 (16 bars at 160 BPM), read from the track.
+    // each hit: [ms into the loop, what, strength 1-9, ms it rings]
+    // what: 0 = kick or 808 (the orbit glows, the craters ring), 1 = clap (the asteroids burst out), 2 = hat (the dust shimmers)
+    var START = 24, LOOP = 16 * 4 * 60 / 160;
+    var HITS = [[30,0,4,85],[150,0,6,30],[375,0,3,550],[562,0,4,250],[980,0,2,175],[1160,0,2,115],[1285,0,2,195],[2250,1,7,0],[2438,1,8,0],[2470,0,5,15],[2850,1,5,0],[3000,0,3,100],[3000,2,8,0],[3094,2,5,0],[3188,0,2,45],[3225,2,3,0],[3375,2,3,0],[3535,2,2,0],[3656,2,2,0],[3780,2,3,0],[3844,2,3,0],[3938,2,2,0],[5250,1,7,0],[5531,1,7,0],[5688,1,6,0],[6000,1,6,0],[6030,0,3,20],[6150,0,6,20],[6281,0,4,10],[6562,0,3,70],[6750,0,2,85],[6844,0,3,60],[7031,0,2,410],[7219,0,2,105],[7438,0,2,180],[7650,0,2,15],[7835,0,2,105],[8000,0,2,20],[8250,1,6,0],[8290,0,4,175],[8470,0,5,15],[8531,1,8,0],[8562,0,4,15],[8625,1,6,0],[8938,1,6,0],[8965,0,3,90],[9000,2,9,0],[9094,0,3,10],[9150,2,4,0],[9281,2,3,0],[9415,2,3,0],[9469,2,3,0],[9562,2,3,0],[9625,2,2,0],[9750,2,3,0],[9875,2,3,0],[11250,1,7,0],[11531,1,9,0],[11625,1,5,0],[11719,1,6,0],[11812,0,2,10],[12000,0,8,65],[12160,0,6,15],[12250,0,6,5],[12438,0,4,95],[12562,0,2,25],[12844,0,2,120],[13000,0,2,165],[13219,0,3,55],[13594,0,2,20],[13781,0,3,265],[13969,0,2,50],[14215,0,3,60],[14250,1,7,0],[14438,1,8,0],[14475,0,3,180],[14660,1,5,0],[14665,0,3,50],[14750,0,4,50],[14812,1,6,0],[14906,0,4,15],[15000,0,9,25],[15000,2,9,0],[15094,2,6,0],[15125,0,6,75],[15230,2,3,0],[15375,0,4,395],[15375,2,3,0],[15500,2,3,0],[15656,2,3,0],[15688,0,3,55],[15812,2,3,0],[15938,2,2,0],[16540,0,2,40],[16781,0,2,115],[17250,0,2,210],[17250,1,7,0],[17562,1,7,0],[17750,1,6,0],[17850,0,4,10],[18000,0,8,75],[18155,0,7,10],[18312,0,6,20],[18410,0,7,250],[18656,0,6,80],[18812,0,2,95],[18938,0,2,10],[19031,0,2,330],[19375,0,2,325],[19500,0,2,185],[19625,0,3,85],[19688,0,2,40],[19835,0,3,5],[19938,0,2,15],[20062,0,2,15],[20156,0,2,45],[20250,1,7,0],[20344,0,7,35],[20531,0,3,35],[20531,1,8,0],[20625,0,3,5],[20655,1,6,0],[20775,1,6,0],[20812,0,4,15],[21000,0,9,25],[21000,2,9,0],[21150,0,5,20],[21150,2,4,0],[21281,2,3,0],[21375,0,5,320],[21438,2,3,0],[21595,2,2,0],[21656,0,3,70],[21688,2,2,0],[21875,2,3,0],[22275,0,3,40],[22540,0,2,25],[22781,0,2,115],[23250,1,6,0],[23531,1,9,0],[23812,1,6,0],[23906,0,4,45]];
+    var orbit = 0, orbitFade = 7, sinceKick = 9, kickStrength = 0, burst = 0, shimmer = 0, green = false, lastMs = -1, idle = 0, playing = false;
 
     var craters = [];
     while (craters.length < 16) {
@@ -299,10 +301,10 @@
     }
     function rock(r, front) {
       var p = pos(r), sc = (1 + 0.2 * Math.sin(r.a)) * r.s * R;
-      var bright = (r.col === '#7B5FF5' || r.col === '#10A86A') && flash > 0.05;
+      var glow = Math.min(1, orbit + burst), bright = (r.col === '#7B5FF5' || r.col === '#10A86A') && glow > 0.05;
       ctx.save(); ctx.translate(p[0] + r.ox, p[1] + r.oy); ctx.rotate(r.rot); ctx.scale(sc, sc);
       ctx.globalAlpha = front ? 1 : 0.5;
-      if (bright) { ctx.shadowColor = r.col; ctx.shadowBlur = 10 * flash; }
+      if (bright) { ctx.shadowColor = r.col; ctx.shadowBlur = 10 * glow; }
       ctx.beginPath();
       r.pts.forEach(function (q, j) { if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
       ctx.closePath(); ctx.fillStyle = r.col; ctx.fill();
@@ -311,48 +313,53 @@
     function band(start, end) {
       ctx.save(); ctx.translate(CX, CY); ctx.rotate(tilt);
       ctx.beginPath(); ctx.ellipse(0, 0, RX, RY * squash, 0, start, end);
-      var a = 0.07 + flash * (playing ? 0.14 : 0.05);
+      var a = 0.07 + Math.min(1, orbit + burst * 0.6) * (playing ? 0.16 : 0.06);
       ctx.strokeStyle = green ? 'rgba(16, 168, 106, ' + a + ')' : 'rgba(123, 95, 245, ' + a + ')';
       ctx.lineWidth = R * 0.18; ctx.stroke();
       ctx.restore();
     }
-    // speaker craters: a ring pushes out of each one on the beat, then fades
+    // speaker craters: a ring pushes out of each one on every kick and 808, then fades
     function ripples() {
-      var t = sinceBeat / 0.34;
+      var t = sinceKick / 0.45;
       if (t >= 1) return;
       ctx.save();
       ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.clip();
       speakers.forEach(function (k) {
         var e = crater(ctx, CX + k.u * R, CY + k.v * R, k, 1 + t * 0.9);
         ctx.beginPath(); ctx.ellipse(e.x, e.y, e.rx, e.ry, e.a, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(201, 187, 252, ' + ((playing ? 0.5 * Math.max(strength, 0.5) : 0.28) * (1 - t)) + ')';
+        ctx.strokeStyle = 'rgba(201, 187, 252, ' + (0.6 * kickStrength * (1 - t)) + ')';
         ctx.lineWidth = Math.max(1, k.r * R * 0.12); ctx.stroke();
       });
       ctx.restore();
     }
-    function beat(s, one) { sinceBeat = 0; flash = s; strength = s; green = one; }
+    function hitNow(hit, k) {
+      var s = hit[2] / 9 * k;
+      if (hit[1] === 0) { orbit = Math.max(orbit, s); orbitFade = hit[3] > 250 ? 2.5 : 7; sinceKick = 0; kickStrength = s; green = hit[2] >= 7; }
+      else if (hit[1] === 1) { burst = Math.max(burst, s); green = false; }
+      else shimmer = Math.max(shimmer, s);
+    }
     function frame(t) {
       var dt = last && t ? Math.min((t - last) / 1000, 0.05) : 0; last = t;
       ctx.clearRect(0, 0, W, H);
       var ease = 1 - Math.exp(-dt * 4);
       tilt += (tiltTo - tilt) * ease; squash += (squashTo - squash) * ease;
       boost *= Math.exp(-dt * 1.2);
-      sinceBeat += dt; flash *= Math.exp(-dt * 8);
-      // where we are in the loop: the audio's own clock while it plays, a quiet count of our own before that
+      sinceKick += dt; orbit *= Math.exp(-dt * orbitFade); burst *= Math.exp(-dt * 7); shimmer *= Math.exp(-dt * 12);
+      // where we are in the loop: the audio's own clock while it plays, a quiet run-through of our own before that
       var lp = loopPos();
       playing = lp >= 0;
-      if (!playing) { idle += dt; lp = idle; }
-      var e8 = Math.floor(lp / (BEAT / 2));
-      if (e8 !== lastEighth) {
-        lastEighth = e8;
-        var hit = PATTERN[e8 % 8];
-        if (hit) beat(playing ? hit : hit * 0.5, e8 % 8 === 0);
+      if (!playing) { idle += dt; lp = idle % LOOP; }
+      var end = LOOP * 1000, ms = (lp * 1000 + 12) % end, wrapped = ms < lastMs && lastMs > end - 300 && ms < 300;   // 12 ms ahead: about half a screen frame
+      if (lastMs < 0 || (Math.abs(ms - lastMs) > 300 && !wrapped)) lastMs = ms;   // started, paused or resumed: don't replay skipped hits
+      for (var h = 0; h < HITS.length; h++) {   // fire every hit between the last frame and this one
+        var ht = HITS[h][0];
+        if (wrapped ? (ht > lastMs || ht <= ms) : (ht > lastMs && ht <= ms)) hitNow(HITS[h], playing ? 1 : 0.4);
       }
-      level = Math.exp(-sinceBeat * 9) * strength;
-      rocks.forEach(function (r) {
-        var target = level * (0.07 + 0.09 * r.jit);
-        r.push += (target - r.push) * Math.min(1, dt * (target > r.push ? 40 : 8));
-        r.a += (r.w * (1 + (playing ? level * 0.8 : 0)) + boost) * dt; r.rot += (r.spin + boost * 2) * dt;
+      lastMs = ms;
+      rocks.forEach(function (r, ri) {
+        var target = burst * (0.07 + 0.09 * r.jit) + orbit * 0.035 + shimmer * (ri >= 85 ? 0.12 : 0.025) * r.jit;
+        r.push = target > r.push ? target : r.push + (target - r.push) * Math.min(1, dt * 10);
+        r.a += (r.w * (1 + (playing ? Math.min(1, orbit + burst) * 0.6 : 0)) + boost) * dt; r.rot += (r.spin + boost * 2) * dt;
         var p = pos(r), dx = p[0] + r.ox - px, dy = p[1] + r.oy - py, d = Math.sqrt(dx * dx + dy * dy), reach = R * 0.5;
         var tx = 0, ty = 0;
         if (d < reach && d > 0.01) { var f = (1 - d / reach) * R * 0.22; tx = dx / d * f; ty = dy / d * f; }
@@ -382,6 +389,7 @@
       mode = 'element';
       el = new Audio(); el.preload = 'auto';
       el.addEventListener('timeupdate', wrap);
+      el.addEventListener('canplay', function () { unlock(); }, { once: true });   // try to start on load, as far as the browser allows
       el.src = 'assets/beat.m4a';
     }
     function wrap() { if (el && el.currentTime >= START + LOOP) el.currentTime = START; }
